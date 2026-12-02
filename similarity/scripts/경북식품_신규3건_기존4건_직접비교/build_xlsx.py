@@ -13,6 +13,7 @@ from dup7 import DUP
 from log7 import LOG
 
 DC = sys.argv[1] if len(sys.argv) > 1 else "."
+ONLY = sys.argv[2] if len(sys.argv) > 2 else None   # 신규사업 1건만 산출할 때 그 코드
 NEW = ["0342", "0343", "0345"]; OLD = ["276", "277", "278", "0279"]
 NAME = {"0342": "2026-0342 K-푸드 22 스타트업 육성", "0343": "2026-0343 농업-기업 연계 로코노미 상품화 지원",
         "0345": "2026-0345 지역 전통주산업 경쟁력 강화 지원",
@@ -20,6 +21,9 @@ NAME = {"0342": "2026-0342 K-푸드 22 스타트업 육성", "0343": "2026-0343 
         "278": "2026-278 식품 스타트업 투자브릿지 지원", "0279": "2026-0279 식품창업 글로벌 브랜드 육성"}
 SHORT = {c: f"2026-{c}" for c in NEW + OLD}
 PAIRS = [(n, o) for n in NEW for o in OLD]
+if ONLY:
+    assert ONLY in NEW, ONLY
+    NEW = [ONLY]; PAIRS = [(ONLY, o) for o in OLD]
 BASE = {"2026-276 ↔ 2026-277": 87.44, "2026-277 ↔ 2026-0279": 83.54, "2026-276 ↔ 2026-0279": 80.92,
         "2026-276 ↔ 2026-278": 79.26, "2026-277 ↔ 2026-278": 76.77, "2026-278 ↔ 2026-0279": 74.34}
 BMIN, BMAX = min(BASE.values()), max(BASE.values())
@@ -106,7 +110,7 @@ for c in NEW + OLD:
                          "단위": u, "분석축": ax, "임베딩에 투입한 축 서술(원자료 기반)": spec[ax]})
 sheet_src = pd.DataFrame(rows)
 
-OUT = "경북식품_신규3건_기존4건_유사도_직접비교.xlsx"
+OUT = (f"유사도_직접비교_{ONLY}_기존4건.xlsx" if ONLY else "경북식품_신규3건_기존4건_유사도_직접비교.xlsx")
 with pd.ExcelWriter(OUT, engine="openpyxl") as w:
     sheet_summary.to_excel(w, sheet_name="종합비교표", index=False)
     mat.to_excel(w, sheet_name="종합비교표_매트릭스", index=False)
@@ -114,11 +118,17 @@ with pd.ExcelWriter(OUT, engine="openpyxl") as w:
     sheet_axis.to_excel(w, sheet_name="분석축별_유사도", index=False)
     sheet_cross.to_excel(w, sheet_name="기능별_교차유사도", index=False)
     sheet_src.to_excel(w, sheet_name="원문_비교근거", index=False)
-    pd.DataFrame(COND).to_excel(w, sheet_name="지원조건_비교", index=False)
-    pd.DataFrame(DUP).to_excel(w, sheet_name="실질적_중복검토", index=False)
+    _cond = pd.DataFrame(COND)
+    if ONLY:
+        _cond = _cond[["비교 항목"] + [f"2026-{o}" for o in OLD] + [f"2026-{ONLY}"]]
+    _cond.to_excel(w, sheet_name="지원조건_비교", index=False)
+    _dup = pd.DataFrame(DUP)
+    if ONLY:
+        _dup = _dup[_dup["비교쌍"].str.startswith(f"2026-{ONLY} ")]
+    _dup.to_excel(w, sheet_name="실질적_중복검토", index=False)
     pd.DataFrame(LOG).to_excel(w, sheet_name="검증_로그", index=False)
 print("저장", OUT)
 for nm, d in [("종합비교표", sheet_summary), ("종합비교표_매트릭스", mat), ("전체_직접유사도", sheet_total),
               ("분석축별_유사도", sheet_axis), ("기능별_교차유사도", sheet_cross), ("원문_비교근거", sheet_src),
-              ("지원조건_비교", pd.DataFrame(COND)), ("실질적_중복검토", pd.DataFrame(DUP)), ("검증_로그", pd.DataFrame(LOG))]:
+              ("지원조건_비교", _cond), ("실질적_중복검토", _dup), ("검증_로그", pd.DataFrame(LOG))]:
     print(f"  {nm}: {d.shape}")
