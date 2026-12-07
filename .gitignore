@@ -18,3 +18,6 @@ dist/
 
 # 배포 산출물
 dist/
+
+# npm 의존성(md2docx.js 용). 생성물이므로 커밋하지 않는다
+node_modules/
