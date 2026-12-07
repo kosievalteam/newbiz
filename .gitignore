@@ -5,6 +5,8 @@ output/
 *.hwpx
 *.docx
 !tests/fixtures/*.docx
+# 생성한 검토보고서(Word)는 산출물이므로 예외 — 담당자 성명·연락처를 넣지 않는다
+!similarity/results/*.docx
 
 __pycache__/
 *.egg-info/
@@ -16,3 +18,6 @@ dist/
 
 # 배포 산출물
 dist/
+
+# npm 의존성(md2docx.js 용). 생성물이므로 커밋하지 않는다
+node_modules/
